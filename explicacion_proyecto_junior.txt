@@ -7,7 +7,7 @@
 Cuando abres la carpeta `Portafolio-Astro`, verás varios archivos y carpetas. Aquí están los más importantes:
 
 - **`package.json`**: ¡Este es el "pasaporte" de tu proyecto! Contiene información sobre el proyecto (nombre, versión) y, lo más importante, las **dependencias** (librerías de código que otras personas escribieron y que nosotros usamos). En este proyecto, verás que usamos `astro` y `tailwindcss`. También contiene los **scripts**, que son los comandos que usamos en la terminal (como `npm run dev` para iniciar el servidor de desarrollo).
-- **`package-lock.json`**: Este archivo asegura que cualquier persona que instale el proyecto (incluido tú en el futuro) descargue exactamente las mismas versiones de las dependencias que están funcionando ahora. ¡No lo edites manualmente!
+- **`pnpm-lock.yaml`**: Este archivo asegura que cualquier persona que instale el proyecto (incluido tú en el futuro) descargue exactamente las mismas versiones de las dependencias que están funcionando ahora. ¡No lo edites manualmente!
 - **`astro.config.mjs`**: Aquí es donde configuramos Astro, el framework que estamos usando. Por ejemplo, aquí le decimos a Astro que use Tailwind CSS.
 - **`tailwind.config.mjs`**: Tailwind CSS es una herramienta para dar estilos (colores, tamaños, etc.) de forma rápida. En este archivo configuramos cosas personalizadas como colores de la marca o fuentes.
 - **`node_modules/`**: Aquí viven todas las librerías que se instalaron gracias al `package.json`. Esta carpeta es muy pesada y nunca se sube a GitHub (por eso se ignora en un archivo llamado `.gitignore`).
@@ -21,12 +21,18 @@ Astro usa un concepto llamado "Enrutamiento basado en archivos" (File-based rout
 - Si tienes `src/pages/index.astro`, esa será tu página de inicio (`tusitio.com/`).
 - Si crearas `src/pages/sobre-mi.astro`, sería `tusitio.com/sobre-mi`.
 
-### `src/components/`
+### `src/views/` y `src/components/admin/`
 Los componentes son pedazos de interfaz reutilizables. Imagina que son legos. En lugar de escribir el código de un botón 50 veces, creas un componente `Boton.astro` y lo usas donde quieras.
-- Aquí verás archivos como `Hero.astro`, que probablemente sea la sección principal (el "héroe") que se ve al entrar al portafolio.
+- Las vistas y componentes públicos viven en `src/views/` (por ejemplo `Hero.astro`, `Navbar.astro`, `HomeView.astro`).
+- El panel administrativo vive en `src/components/admin/` y `src/pages/admin/`.
 
-### `src/layouts/`
-Los "layouts" o diseños son envoltorios para tus páginas. Normalmente contienen la estructura base del HTML (las etiquetas `<html>`, `<head>`, `<body>`), la barra de navegación que se repite en todas las páginas y el pie de página. De esta manera, tus páginas en `src/pages/` solo se preocupan por el contenido específico de esa página.
+### `src/models/`, `src/controllers/` y `src/lib/`
+- **`src/models/`**: datos iniciales estáticos (usados como fallback) y validación de formularios.
+- **`src/controllers/`**: puente entre las vistas y la capa de datos.
+- **`src/lib/`**: conexión con Firebase Firestore (`firebase.js`, `db/*`), autenticación JWT (`auth.ts`) y validadores (`validate.ts`).
+
+### `src/views/layouts/`
+Los "layouts" o diseños son envoltorios para tus páginas. Normalmente contienen la estructura base del HTML (las etiquetas `<html>`, `<head>`, `<body>`), fuentes y estilos globales. De esta manera, tus páginas solo se preocupan por su contenido específico.
 
 ### `src/styles/`
 Aquí guardamos los archivos CSS globales, por si necesitamos estilos que apliquen a toda la página y que no estemos manejando directamente con Tailwind.
@@ -56,7 +62,7 @@ Un archivo `.astro` tiene dos partes principales:
 Para ver tu código en acción, abre una terminal en la raíz de tu proyecto y escribe:
 
 ```bash
-npm run dev
+corepack pnpm dev
 ```
 
 Esto iniciará un servidor local, generalmente en `http://localhost:4321`. ¡Abre ese enlace en tu navegador y podrás ver los cambios que haces en tu código en tiempo real!

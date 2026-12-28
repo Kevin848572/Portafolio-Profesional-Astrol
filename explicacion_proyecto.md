@@ -1,130 +1,134 @@
-# Plan de Implementación y Guía del Portafolio: Arquitectura MVC en Astro
+# Arquitectura y Guía del Proyecto: Portafolio-Astro
 
-¡Felicidades! Hemos reestructurado y organizado el 100% de este proyecto para adoptar una arquitectura **Modelo-Vista-Controlador (MVC)** de grado profesional. 
-
-Esta guía te explicará cómo funciona esta arquitectura en Astro, la estructura exacta del proyecto, el flujo de datos y el plan de implementación paso a paso que hemos completado para lograrlo.
+Este documento concentra el **contexto actualizado** del proyecto: stack, arquitectura, flujo de datos, seguridad, variables de entorno y comandos de desarrollo.
 
 ---
 
-## 1. Plan de Implementación (Completado)
+## 1. Stack Tecnológico Actual
 
-El plan consistió en separar la lógica de enrutamiento propia de Astro de la lógica visual del portafolio. Para ello, creamos tres carpetas principales bajo `src/`:
+- **Framework:** Astro (`output: 'hybrid'`) con adaptador `@astrojs/vercel/serverless`
+- **Estilos:** Tailwind CSS + CSS Custom Properties (`:root` oscuro y `:root.light` claro)
+- **Animaciones y gráficos:** GSAP (`ScrollTrigger`), Lenis (smooth scroll solo desktop) y Chart.js (CDN)
+- **Base de datos:** Firebase Cloud Firestore (`src/lib/firebase.js` y `src/lib/db/*`)
+- **Notificaciones de contacto (opcional):** Web3Forms (`PUBLIC_WEB3FORMS_KEY`)
+- **Autenticación Admin:** JWT HS256 firmado con `node:crypto` + cookie `HttpOnly` (`admin_token`), validación en tiempo constante y `bcryptjs` para usuarios en Firestore
+- **Gestor de paquetes:** `pnpm` (`pnpm-lock.yaml`, `pnpm-workspace.yaml`)
+
+---
+
+## 2. Arquitectura General
+
+El proyecto combina una estructura **MVC** (`models`, `controllers`, `views`) con renderizado **SSR en Astro**, una **API REST** y un **panel administrativo protegido**:
 
 ```mermaid
-graph TD
-    subgraph Capa 1: Modelo (src/models)
-        M1[ProfileModel]
-        M2[ProjectModel]
-        M3[SkillModel]
-        M4[ContactModel]
+flowchart TD
+    subgraph Publico["Rutas Públicas SSR (src/pages)"]
+        P1["/"]
+        P2["/proyectos"]
+        P3["/habilidades"]
+        P4["/contactar"]
+        P5["/panel"]
     end
 
-    subgraph Capa 2: Controlador (src/controllers)
-        C1[ProfileController]
-        C2[ProjectController]
-        C3[SkillController]
-        C4[ContactController]
+    subgraph Admin["Panel Admin SSR (src/pages/admin)"]
+        A1["/admin/login"]
+        A2["/admin (Dashboard)"]
+        A3["/admin/proyectos"]
+        A4["/admin/habilidades"]
+        A5["/admin/experiencia"]
+        A6["/admin/perfil"]
+        A7["/admin/mensajes"]
     end
 
-    subgraph Capa 3: Vista (src/views)
-        V1[HomeView.astro]
-        V2[ProjectsView.astro]
-        V3[SkillsView.astro]
-        V4[ContactView.astro]
-        VLayout[layouts/Layout.astro]
-        VNavbar[components/Navbar.astro]
-        VHero[components/Hero.astro]
-    end
+    MW["Middleware SSR (src/middleware.ts)"]
+    V["Vistas y Componentes (src/views)"]
+    C["Controladores (src/controllers)"]
+    DB["Repositorios Firestore (src/lib/db)"]
+    M["Modelos Fallback (src/models)"]
+    API["API REST (src/pages/api/*)"]
+    FS[("Firebase Cloud Firestore")]
 
-    subgraph Enrutador Astro (src/pages)
-        R1[index.astro]
-        R2[proyectos.astro]
-        R3[habilidades.astro]
-        R4[contactar.astro]
-    end
+    Publico --> V --> C --> DB
+    DB --> FS
+    DB -. "Fallback si vacío/error" .-> M
 
-    R1 --> V1
-    R2 --> V2
-    R3 --> V3
-    R4 --> V4
-
-    V1 --> C1
-    V2 --> C2 & C1
-    V3 --> C3 & C1
-    V4 --> C4
-
-    C1 --> M1
-    C2 --> M2
-    C3 --> M3
-    C4 --> M4
+    Admin --> MW --> API --> DB
+    V -. "POST /api/contact" .-> API
 ```
 
-### Pasos Ejecutados:
-1.  **Definición de Modelos (`src/models/`):** Aislamos los datos de configuración del portafolio (textos de perfil, habilidades, lista de proyectos) en clases JavaScript puras.
-2.  **Definición de Controladores (`src/controllers/`):** Escribimos la lógica de procesamiento (como el cálculo dinámico del año de copyright del footer y la lógica de validación de campos del formulario).
-3.  **Construcción de Vistas Reales (`src/views/`):** Trasladamos toda la interfaz gráfica de usuario (los componentes `Hero`, `Navbar`, el diseño `Layout` y las páginas `HomeView`, `ProjectsView`, `SkillsView`, `ContactView`) a una carpeta de vistas independiente.
-4.  **Creación de Wrappers en el Enrutador (`src/pages/`):** Dejamos las páginas de Astro como simples archivos de redirección que importan y renderizan su vista correspondiente en `src/views/`.
-5.  **Limpieza del Proyecto:** Eliminamos las carpetas duplicadas e inactivas (`src/components/` y `src/layouts/` antiguas) para mantener el espacio de trabajo limpio.
-6.  **Validación y Compilación:** Compilamos el proyecto satisfactoriamente con `npm run build` en 1.6 segundos.
+### Estructura de Carpetas (`src/`)
+
+- **`src/models/`**: datos iniciales estáticos y reglas de validación (`ProfileModel`, `ProjectModel`, `SkillModel`, `ExperienceModel`, `ContactModel`). Sirven como fallback automático si Firestore no está configurado o una colección está vacía.
+- **`src/controllers/`**: puente entre vistas y datos (`ProfileController`, `ProjectController`, `SkillController`, `ExperienceController`, `ContactController`). Exponen métodos `*Async()` que leen desde `src/lib/db/*` y normalizan el formato hacia las vistas.
+- **`src/lib/firebase.js`**: inicializa Firebase/Firestore leyendo `PUBLIC_FIREBASE_*` (o `FIREBASE_*` sin prefijo) desde `import.meta.env` y `process.env`.
+- **`src/lib/db/`**: repositorios CRUD para `profile`, `projects`, `skills` (y `skill_categories`), `experiences` y `users`.
+- **`src/lib/auth.ts`**: creación/verificación de tokens JWT HS256 (`AuthError`, `isAuthError()`, verificación de algoritmo y comparación segura `timingSafeEqual`).
+- **`src/lib/validate.ts`**: helpers de validación de URLs (`isSafeUrl`) y arreglos de texto (`sanitizeStringArray`).
+- **`src/middleware.ts`**: protege `/admin` y `/admin/*` (excepto `/admin/login`) e inyecta cabeceras HTTP de seguridad en todas las respuestas.
+- **`src/views/`**: vistas públicas (`HomeView`, `ProjectsView`, `SkillsView`, `ContactView`), layout (`layouts/Layout.astro`) y componentes (`Hero`, `Navbar`, `DeveloperDashboard`, `ProjectShowcase3D`, `ExperienceTimeline`, `Preloader`, `KevinDevLogo`).
+- **`src/components/admin/`**: `AdminLayout.astro`, `AdminNavbar.astro` y `AdminSidebar.astro`.
+- **`src/pages/`**: rutas públicas SSR (`prerender = false`), rutas `/admin/*` y endpoints `/api/*`.
 
 ---
 
-## 2. Organización en Tres Carpetas Principales
+## 3. Endpoints API (`src/pages/api/`)
 
-### 📂 1. Capa del Modelo (`src/models/`)
-Gestiona de forma exclusiva los datos, esquemas y reglas de validación.
-
-*   `ProfileModel.js`: Contiene el nombre, cargo, biografía, redes sociales y dirección de correo.
-*   `ProjectModel.js`: Contiene la lista de proyectos destacados con sus descripciones y etiquetas tecnológicas.
-*   `SkillModel.js`: Contiene el listado completo de habilidades técnicas para el portafolio.
-*   `ContactModel.js`: Ejecuta la validación técnica del formulario de contacto (valida formato de correo y longitud de campos).
-
-### 📂 2. Capa del Controlador (`src/controllers/`)
-Actúa como puente de enlace y contiene la lógica de negocio que las vistas consumen.
-
-*   `ProfileController.js`: Genera los datos adaptados para la sección Hero, para el footer (calculando el año en tiempo real) y los canales de comunicación.
-*   `ProjectController.js`: Proporciona la lista de proyectos destacados y contadores listos para renderizar.
-*   `SkillController.js`: Retorna el conjunto ordenado de habilidades técnicas.
-*   `ContactController.js`: Valida los datos enviados desde la vista de contacto usando el `ContactModel` y procesa su estado.
-
-### 📂 3. Capa de la Vista (`src/views/`)
-Contiene todos los componentes gráficos, interfaces del usuario, estilos de Tailwind CSS y animaciones en pantalla.
-
-*   `src/views/layouts/Layout.astro`: Define la cabecera HTML5, carga fuentes tipográficas (Inter) y dibuja las luces difusas del fondo.
-*   `src/views/components/Navbar.astro`: La barra de navegación común e interactiva.
-*   `src/views/components/Hero.astro`: Dibuja el hero del portafolio con efecto espejo y consume datos de `ProfileController`.
-*   `src/views/HomeView.astro`: Vista maestra de la página de inicio.
-*   `src/views/ProjectsView.astro`: Diseña la cuadrícula de artículos con efectos de brillo y glow interactivo.
-*   `src/views/SkillsView.astro`: Maqueta las tarjetas de habilidades técnicas.
-*   `src/views/ContactView.astro`: El formulario de contacto premium con desenfoque de cristal (glassmorphism).
+| Ruta | Métodos | Auth | Descripción |
+| :--- | :--- | :--- | :--- |
+| `/api/auth/login` | `POST` | Pública (rate limit) | Valida credenciales y emite cookie `HttpOnly` `admin_token` |
+| `/api/auth/logout` | `POST` | Pública | Elimina la cookie `admin_token` |
+| `/api/auth/me` | `GET` | Requiere sesión | Devuelve el usuario autenticado |
+| `/api/contact` | `POST` | Pública | Valida, guarda en Firestore (`contacts`) y opcionalmente envía por Web3Forms |
+| `/api/messages` | `GET`, `DELETE` | Requiere sesión | Lista o elimina mensajes de contacto (`?id=`) |
+| `/api/profile` | `GET`, `PUT` | `PUT` requiere sesión | Lee o actualiza `profile/main` |
+| `/api/projects` | `GET`, `POST` | `POST` requiere sesión | Lista o crea proyectos |
+| `/api/projects/featured` | `GET` | Pública | Lista proyectos destacados |
+| `/api/projects/[id]` | `GET`, `PUT`, `DELETE` | `PUT`/`DELETE` requieren sesión | Obtiene, edita o elimina un proyecto |
+| `/api/skills` | `GET`, `POST` | `POST` requiere sesión | Lista categorías con skills o crea una skill |
+| `/api/skills/flat` | `GET` | Pública | Lista plana de skills |
+| `/api/skills/categories` | `POST` | Requiere sesión | Crea una categoría de skills |
+| `/api/skills/[id]` | `GET`, `PUT`, `DELETE` | `PUT`/`DELETE` requieren sesión | Obtiene, edita o elimina una skill |
+| `/api/experiences` | `GET`, `POST` | `POST` requiere sesión | Lista o crea experiencias |
+| `/api/experiences/[id]` | `GET`, `PUT`, `DELETE` | `PUT`/`DELETE` requieren sesión | Obtiene, edita o elimina una experiencia |
 
 ---
 
-## 3. ¿Cómo funciona el Flujo de Datos?
+## 4. Variables de Entorno
 
-1.  **Entrada:** El navegador solicita la URL `/proyectos`.
-2.  **Ruta (`src/pages/proyectos.astro`):** Es muy corta y solo dice:
-    ```astro
-    ---
-    import ProjectsView from '../views/ProjectsView.astro';
-    ---
-    <ProjectsView />
-    ```
-3.  **Vista (`src/views/ProjectsView.astro`):** Ejecuta su Frontmatter para pedir datos al Controlador:
-    ```astro
-    ---
-    import { ProjectController } from '../controllers/ProjectController.js';
-    const projects = ProjectController.getFeaturedProjects();
-    ---
-    ```
-4.  **Controlador (`src/controllers/ProjectController.js`):** Pide los proyectos crudos al modelo `ProjectModel.getProjects()` y los procesa si es necesario.
-5.  **Modelo (`src/models/ProjectModel.js`):** Retorna el arreglo de datos estáticos en formato JSON.
-6.  **Pintado HTML:** La vista de proyectos procesa el arreglo usando `.map()` y renderiza la interfaz visual al cliente.
+Usa `.env.example` como plantilla (no subas `.env` ni `.env.local` a Git):
+
+- `PUBLIC_FIREBASE_API_KEY`, `PUBLIC_FIREBASE_AUTH_DOMAIN`, `PUBLIC_FIREBASE_PROJECT_ID`, `PUBLIC_FIREBASE_STORAGE_BUCKET`, `PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `PUBLIC_FIREBASE_APP_ID`: configuración de Firebase Firestore.
+- `PUBLIC_WEB3FORMS_KEY` *(opcional)*: notificaciones por correo desde `/api/contact`.
+- `ADMIN_USERNAME`, `ADMIN_PASSWORD`: credenciales del administrador principal (en **producción** son obligatorias; no existe fallback `admin`/`admin123`).
+- `JWT_SECRET_KEY`: clave secreta de al menos 16 caracteres para firmar JWT (obligatoria en producción).
 
 ---
 
-## 4. Ventajas Profesionales de este Diseño
+## 5. Seguridad Implementada
 
-*   **Mantenibilidad Extrema:** Modificar un texto o una habilidad no requiere tocar ningún archivo `.astro` o HTML. Solo modificas el modelo correspondiente en un archivo JS estándar.
-*   **Separación Total de Conceptos:** Los diseñadores de interfaz pueden trabajar dentro de `src/views/` con CSS y Tailwind sin temor a romper la lógica de datos de los controladores o modelos.
-*   **Preparación para Base de Datos / Backend:** Si decides que tus proyectos se guarden en una base de datos (PostgreSQL, MongoDB) o consumirlos desde una API real, **únicamente debes modificar el código del `ProjectModel`**. Toda la estructura de vistas y controladores seguirá funcionando exactamente igual, ahorrándote semanas de refactorización.
+- Cookie `admin_token` con `HttpOnly`, `SameSite=Lax` y `Secure` en producción (no se almacena en `localStorage`).
+- Middleware SSR bloquea `/admin` y `/admin/*` sin sesión válida.
+- Errores de autenticación devuelven `401` (`AuthError`) y los endpoints no filtran detalles internos en `500`.
+- Rate limit en memoria en `/api/auth/login`.
+- Validación de URLs seguras (`isSafeUrl`) en APIs y escape HTML en vistas dinámicas/admin.
+- Cabeceras HTTP de seguridad (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` en prod).
+
+---
+
+## 6. Comandos Principales
+
+```bash
+# Instalar dependencias
+corepack pnpm install
+
+# Desarrollo (http://localhost:4321)
+corepack pnpm dev
+
+# Build de producción (incluye fix-vercel-runtime.mjs)
+corepack pnpm build
+
+# Previsualizar build
+corepack pnpm preview
+```
+
+> **Nota sobre Node/Vercel:** `scripts/fix-vercel-runtime.mjs` ajusta automáticamente el runtime generado por `@astrojs/vercel` de `nodejs18.x` a `nodejs20.x`.
