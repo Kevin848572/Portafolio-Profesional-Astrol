@@ -176,6 +176,11 @@ export async function deleteExperience(id: string | number): Promise<boolean> {
   }
 
   const strId = String(id);
-  await deleteDoc(doc(db, 'experiences', strId));
+  const docRef = doc(db, 'experiences', strId);
+  const snap = await getDoc(docRef);
+  if (!snap.exists()) {
+    return false;
+  }
+  await deleteDoc(docRef);
   return true;
 }

@@ -50,31 +50,17 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
 
 <script is:inline data-astro-rerun>
 (() => {
-  function getToken() {
-    return localStorage.getItem('admin_token');
-  }
-
-  function requireAuth() {
-    if (!getToken()) {
-      window.location.href = '/admin/login';
-    }
-  }
-
   async function authFetch(endpoint, options = {}) {
-    const token = getToken();
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
-      ...(options.headers || {})
-    };
-
     const res = await fetch(endpoint, {
       ...options,
-      headers
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+      }
     });
 
     if (res.status === 401) {
-      localStorage.removeItem('admin_token');
       window.location.href = '/admin/login';
       throw new Error('Token expirado');
     }
@@ -155,7 +141,7 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
             </span>
             <button 
               class="btn-delete p-1.5 rounded-lg text-textMuted hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-              data-id="${msg.id}"
+              data-id="${escapeHtml(msg.id)}"
               title="Eliminar mensaje"
             >
               <span class="material-icons-outlined text-base">delete</span>
@@ -176,7 +162,7 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
         if (!confirm('¿Estás seguro de que deseas eliminar este mensaje?')) return;
 
         try {
-          const res = await authFetch(`/api/messages?id=${id}`, {
+          const res = await authFetch(`/api/messages?id=${encodeURIComponent(id)}`, {
             method: 'DELETE'
           });
 

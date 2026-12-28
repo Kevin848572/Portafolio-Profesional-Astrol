@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getProjectById, updateProject, deleteProject } from '../../../lib/db/projects';
-import { verifyAuth } from '../../../lib/auth';
+import { verifyAuth, isAuthError } from '../../../lib/auth';
+import { isSafeUrl, sanitizeStringArray } from '../../../lib/validate';
 
 export const prerender = false;
 
@@ -38,7 +39,15 @@ export const PUT: APIRoute = async ({ params, request }) => {
     }
     
     const data = await request.json();
-    const updated = await updateProject(id, data);
+    if (!isSafeUrl(data.image) || !isSafeUrl(data.demo_url) || !isSafeUrl(data.github_url)) {
+      return new Response(
+        JSON.stringify({ detail: 'Una o más URLs no son válidas (solo http/https o rutas relativas)' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    const payload: Record<string, any> = { ...data };
+    if (data.tags !== undefined) payload.tags = sanitizeStringArray(data.tags);
+    const updated = await updateProject(id, payload);
     if (!updated) {
       return new Response(
         JSON.stringify({ detail: 'Proyecto no encontrado' }),
@@ -47,7 +56,7 @@ export const PUT: APIRoute = async ({ params, request }) => {
     }
     return new Response(JSON.stringify(updated), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (error: any) {
-    const isAuth = error.message?.includes('No autorizado');
+    const isAuth = isAuthError(error);
     if (!isAuth) console.error('[API projects PUT error]:', error);
     return new Response(
       JSON.stringify({ detail: isAuth ? error.message : 'Error interno en el servidor' }),
@@ -74,7 +83,7 @@ export const DELETE: APIRoute = async ({ params, request }) => {
     }
     return new Response(null, { status: 204 });
   } catch (error: any) {
-    const isAuth = error.message?.includes('No autorizado');
+    const isAuth = isAuthError(error);
     if (!isAuth) console.error('[API projects DELETE error]:', error);
     return new Response(
       JSON.stringify({ detail: isAuth ? error.message : 'Error interno en el servidor' }),

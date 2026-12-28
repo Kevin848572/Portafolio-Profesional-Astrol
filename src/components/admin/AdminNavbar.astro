@@ -56,29 +56,35 @@ const { title } = Astro.props;
 
     updateIcons();
 
-    toggle?.addEventListener('click', () => {
-      const isLight = document.documentElement.classList.contains('light');
-      if (isLight) {
-        document.documentElement.classList.remove('light');
-        localStorage.setItem('theme', 'dark');
-      } else {
-        document.documentElement.classList.add('light');
-        localStorage.setItem('theme', 'light');
-      }
-      updateIcons();
-    });
+    if (toggle && !toggle.dataset.bound) {
+      toggle.dataset.bound = 'true';
+      toggle.addEventListener('click', () => {
+        const isLight = document.documentElement.classList.contains('light');
+        if (isLight) {
+          document.documentElement.classList.remove('light');
+          localStorage.setItem('theme', 'dark');
+        } else {
+          document.documentElement.classList.add('light');
+          localStorage.setItem('theme', 'light');
+        }
+        updateIcons();
+      });
+    }
 
-    logout?.addEventListener('click', async () => {
-      localStorage.removeItem('admin_token');
-      try {
-        await fetch('/api/auth/logout', { method: 'POST' });
-      } catch (e) {}
-      window.location.href = '/admin/login';
-    });
-
-    document.addEventListener('astro:page-load', updateIcons);
+    if (logout && !logout.dataset.bound) {
+      logout.dataset.bound = 'true';
+      logout.addEventListener('click', async () => {
+        try {
+          await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+        } catch (e) {}
+        window.location.href = '/admin/login';
+      });
+    }
   }
 
   setupAdminNavbar();
-  document.addEventListener('astro:after-swap', setupAdminNavbar);
+  if (!window.__adminNavbarBound) {
+    window.__adminNavbarBound = true;
+    document.addEventListener('astro:page-load', setupAdminNavbar);
+  }
 </script>

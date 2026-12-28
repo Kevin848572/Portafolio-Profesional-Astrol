@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getSkillById, updateSkill, deleteSkill } from '../../../lib/db/skills';
-import { verifyAuth } from '../../../lib/auth';
+import { verifyAuth, isAuthError } from '../../../lib/auth';
 
 export const prerender = false;
 
@@ -47,7 +47,7 @@ export const PUT: APIRoute = async ({ params, request }) => {
     }
     return new Response(JSON.stringify(updated), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (error: any) {
-    const isAuth = error.message?.includes('No autorizado');
+    const isAuth = isAuthError(error);
     if (!isAuth) console.error('[API skills PUT error]:', error);
     return new Response(
       JSON.stringify({ detail: isAuth ? error.message : 'Error interno en el servidor' }),
@@ -74,7 +74,7 @@ export const DELETE: APIRoute = async ({ params, request }) => {
     }
     return new Response(null, { status: 204 });
   } catch (error: any) {
-    const isAuth = error.message?.includes('No autorizado');
+    const isAuth = isAuthError(error);
     if (!isAuth) console.error('[API skills DELETE error]:', error);
     return new Response(
       JSON.stringify({ detail: isAuth ? error.message : 'Error interno en el servidor' }),

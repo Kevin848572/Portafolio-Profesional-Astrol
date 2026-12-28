@@ -1,5 +1,12 @@
 ---
+import { isFirebaseConfigured } from '../../lib/firebase.js';
+
 const pathname = Astro.url.pathname;
+const firebaseProjectId =
+  import.meta.env.PUBLIC_FIREBASE_PROJECT_ID ||
+  process.env.PUBLIC_FIREBASE_PROJECT_ID ||
+  'No configurado';
+const firebaseReady = isFirebaseConfigured();
 
 const menuItems = [
   { href: '/admin', icon: 'dashboard', label: 'Dashboard' },
@@ -52,10 +59,12 @@ const isActive = (href: string) => {
   <!-- Footer -->
   <div class="px-4 py-3 space-y-2.5" style="border-top: 1px solid var(--card-border);">
     <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25);">
-      <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+      <span class={`inline-block w-2 h-2 rounded-full shrink-0 ${firebaseReady ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`}></span>
       <div class="min-w-0">
-        <p class="font-bold text-[11px] text-emerald-400 leading-none truncate">Firebase Firestore</p>
-        <p class="text-[10px] text-amber-300/80 font-mono mt-0.5 truncate">portafolio-ae314</p>
+        <p class={`font-bold text-[11px] leading-none truncate ${firebaseReady ? 'text-emerald-400' : 'text-amber-400'}`}>
+          {firebaseReady ? 'Firebase Firestore' : 'Modo Fallback Local'}
+        </p>
+        <p class="text-[10px] text-amber-300/80 font-mono mt-0.5 truncate">{firebaseProjectId}</p>
       </div>
     </div>
 

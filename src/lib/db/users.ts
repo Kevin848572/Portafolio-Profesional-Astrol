@@ -21,12 +21,47 @@ function safeCompare(input: string, secret: string): boolean {
   return crypto.timingSafeEqual(bufInput, bufSecret);
 }
 
+function getEnvVar(name: string): string {
+  let val = '';
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.env) {
+      val = (import.meta.env as Record<string, string>)[name] || '';
+    }
+  } catch {}
+  if (!val && typeof process !== 'undefined' && process.env) {
+    val = process.env[name] || '';
+  }
+  return String(val || '').trim();
+}
+
+function isProduction(): boolean {
+  const metaProd = typeof import.meta !== 'undefined' && import.meta.env?.PROD === true;
+  const nodeProd = typeof process !== 'undefined' && process.env?.NODE_ENV === 'production';
+  return metaProd || nodeProd;
+}
+
+function getDefaultAdminCredentials(): { username: string; password: string } | null {
+  const envUser = getEnvVar('ADMIN_USERNAME');
+  const envPass = getEnvVar('ADMIN_PASSWORD');
+
+  if (envUser && envPass) {
+    return { username: envUser, password: envPass };
+  }
+
+  if (isProduction()) {
+    return null;
+  }
+
+  console.warn('ADVERTENCIA: ADMIN_USERNAME/ADMIN_PASSWORD no definidas en desarrollo. Usando credenciales locales por defecto.');
+  return { username: envUser || 'admin', password: envPass || 'admin123' };
+}
+
 export async function getUserByUsername(username: string): Promise<User | null> {
-  const defaultAdminUser = process.env.ADMIN_USERNAME || 'admin';
-  if (username && safeCompare(username, defaultAdminUser)) {
+  const defaultAdmin = getDefaultAdminCredentials();
+  if (defaultAdmin && username && safeCompare(username, defaultAdmin.username)) {
     return {
       id: 'default-admin',
-      username: defaultAdminUser,
+      username: defaultAdmin.username,
       hashed_password: '',
       is_active: true
     };
@@ -59,13 +94,12 @@ export async function getUserByUsername(username: string): Promise<User | null> 
 }
 
 export async function authenticateUser(username: string, password: string): Promise<User | null> {
-  const defaultAdminUser = process.env.ADMIN_USERNAME || 'admin';
-  const defaultAdminPass = process.env.ADMIN_PASSWORD || 'admin123';
+  const defaultAdmin = getDefaultAdminCredentials();
 
-  if (safeCompare(username, defaultAdminUser) && safeCompare(password, defaultAdminPass)) {
+  if (defaultAdmin && safeCompare(username, defaultAdmin.username) && safeCompare(password, defaultAdmin.password)) {
     return {
       id: 'default-admin',
-      username: defaultAdminUser,
+      username: defaultAdmin.username,
       hashed_password: '',
       is_active: true
     };

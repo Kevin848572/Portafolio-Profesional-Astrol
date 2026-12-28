@@ -76,7 +76,7 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
 
           <div>
             <label class="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style="color: var(--textMuted);">URL de Imagen</label>
-            <input type="url" id="p-image" class="admin-input" placeholder="https://..." />
+            <input type="text" id="p-image" class="admin-input" placeholder="/imagen.png o https://..." />
           </div>
 
           <div class="grid grid-cols-2 gap-4">
@@ -115,20 +115,16 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
 
   let editingId = null;
 
-  function getToken() { return localStorage.getItem('admin_token'); }
-
   async function fetchAPI(endpoint, options = {}) {
-    const token = getToken();
     const res = await fetch(`${API_URL}${endpoint}`, {
       ...options,
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
         ...options.headers,
       },
     });
     if (res.status === 401) {
-      localStorage.removeItem('admin_token');
       window.location.href = '/admin/login';
       return null;
     }
@@ -147,7 +143,7 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
       document.getElementById('p-description').value = project.description;
       document.getElementById('p-long-description').value = project.long_description || '';
       document.getElementById('p-category').value = project.category;
-      document.getElementById('p-tags').value = project.tags.join(', ');
+      document.getElementById('p-tags').value = (project.tags || []).join(', ');
       document.getElementById('p-image').value = project.image || '';
       document.getElementById('p-demo-url').value = project.demo_url || '';
       document.getElementById('p-github-url').value = project.github_url || '';
@@ -319,7 +315,9 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
             });
           }
 
-          if (res && res.ok) {
+          if (!res) return;
+
+          if (res.ok) {
             hideModal();
             loadProjects();
           } else {

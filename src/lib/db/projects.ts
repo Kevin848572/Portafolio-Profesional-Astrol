@@ -227,6 +227,10 @@ export async function deleteProject(id: string | number): Promise<boolean> {
 
   const strId = String(id);
   const docRef = doc(db, 'projects', strId);
+  const snap = await getDoc(docRef);
+  if (!snap.exists()) {
+    return false;
+  }
   await deleteDoc(docRef);
   return true;
 }

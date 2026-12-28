@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getProfile, updateProfile } from '../../lib/db/profile';
-import { verifyAuth } from '../../lib/auth';
+import { verifyAuth, isAuthError } from '../../lib/auth';
+import { isSafeUrl } from '../../lib/validate';
 
 export const prerender = false;
 
@@ -37,11 +38,23 @@ export const PUT: APIRoute = async ({ request }) => {
     }
     
     const data = await request.json();
+    if (
+      !isSafeUrl(data.image_url) ||
+      !isSafeUrl(data.cv_url) ||
+      !isSafeUrl(data.socials?.github) ||
+      !isSafeUrl(data.socials?.linkedin) ||
+      !isSafeUrl(data.socials?.instagram)
+    ) {
+      return new Response(
+        JSON.stringify({ detail: 'Una o más URLs no son válidas (solo http/https, rutas relativas o #)' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
     const updated = await updateProfile(profile.id, data);
     
     return new Response(JSON.stringify(updated), { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch (error: any) {
-    const isAuth = error.message?.includes('No autorizado');
+    const isAuth = isAuthError(error);
     if (!isAuth) console.error('[API profile PUT error]:', error);
     return new Response(
       JSON.stringify({ detail: isAuth ? error.message : 'Error interno en el servidor' }),

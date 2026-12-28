@@ -9,7 +9,7 @@ import {
   query, 
   orderBy 
 } from '../../../lib/firebase.js';
-import { verifyAuth } from '../../../lib/auth';
+import { verifyAuth, isAuthError } from '../../../lib/auth';
 
 export const prerender = false;
 
@@ -65,7 +65,7 @@ export const GET: APIRoute = async ({ request }) => {
       headers: { 'Content-Type': 'application/json' }
     });
   } catch (error: any) {
-    const isAuth = error.message?.includes('No autorizado');
+    const isAuth = isAuthError(error);
     if (!isAuth) console.error('[API messages GET error]:', error);
     return new Response(
       JSON.stringify({ detail: isAuth ? error.message : 'Error interno en el servidor' }),
@@ -98,7 +98,7 @@ export const DELETE: APIRoute = async ({ request }) => {
       headers: { 'Content-Type': 'application/json' }
     });
   } catch (error: any) {
-    const isAuth = error.message?.includes('No autorizado');
+    const isAuth = isAuthError(error);
     if (!isAuth) console.error('[API messages DELETE error]:', error);
     return new Response(
       JSON.stringify({ detail: isAuth ? error.message : 'Error interno al eliminar el mensaje' }),

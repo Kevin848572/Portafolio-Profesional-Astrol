@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getAllCategories, createSkill, getCategoryById } from '../../../lib/db/skills';
-import { verifyAuth } from '../../../lib/auth';
+import { verifyAuth, isAuthError } from '../../../lib/auth';
 
 export const prerender = false;
 
@@ -34,10 +34,11 @@ export const POST: APIRoute = async ({ request }) => {
     const skill = await createSkill(data);
     return new Response(JSON.stringify(skill), { status: 201, headers: { 'Content-Type': 'application/json' } });
   } catch (error: any) {
-    const status = error.message.includes('No autorizado') ? 401 : 500;
+    const isAuth = isAuthError(error);
+    if (!isAuth) console.error('[API skills POST error]:', error);
     return new Response(
-      JSON.stringify({ detail: error.message || 'Error en el servidor' }),
-      { status, headers: { 'Content-Type': 'application/json' } }
+      JSON.stringify({ detail: isAuth ? error.message : 'Error interno en el servidor' }),
+      { status: isAuth ? 401 : 500, headers: { 'Content-Type': 'application/json' } }
     );
   }
 };

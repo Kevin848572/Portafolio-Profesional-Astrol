@@ -105,20 +105,16 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
   let editingSkillId = null;
   let categories = [];
 
-  function getToken() { return localStorage.getItem('admin_token'); }
-
   async function fetchAPI(endpoint, options = {}) {
-    const token = getToken();
     const res = await fetch(`${API_URL}${endpoint}`, {
       ...options,
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
         ...options.headers,
       },
     });
     if (res.status === 401) {
-      localStorage.removeItem('admin_token');
       window.location.href = '/admin/login';
       return null;
     }
@@ -233,8 +229,8 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
     if (res && res.ok) loadSkills();
   };
 
-  function setupSkillsPage() {
-    loadSkills();
+  async function setupSkillsPage() {
+    await loadSkills();
 
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('action') === 'new-category') {
@@ -272,7 +268,7 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
         const body = {
           name: document.getElementById('s-name').value,
           level: document.getElementById('s-level').value,
-          category_id: parseInt(document.getElementById('s-category').value),
+          category_id: String(document.getElementById('s-category').value),
           description: document.getElementById('s-description').value || null,
         };
 
@@ -284,7 +280,9 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
             res = await fetchAPI('/api/skills', { method: 'POST', body: JSON.stringify(body) });
           }
 
-          if (res && res.ok) {
+          if (!res) return;
+
+          if (res.ok) {
             window.hideSkillModal();
             loadSkills();
           } else {
@@ -310,10 +308,15 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
           body: JSON.stringify({ name }),
         });
 
-        if (res && res.ok) {
+        if (!res) return;
+
+        if (res.ok) {
           window.hideCategoryModal();
           categoryForm.reset();
           loadSkills();
+        } else {
+          const err = await res.json().catch(() => ({ detail: 'Error al crear la categoría' }));
+          alert(err.detail || 'Error al crear la categoría');
         }
       });
     }

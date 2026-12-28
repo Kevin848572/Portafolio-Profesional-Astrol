@@ -68,9 +68,6 @@ import AdminLayout from '../../components/admin/AdminLayout.astro';
 <script is:inline data-astro-rerun>
 (() => {
   function setupLoginForm() {
-    // Limpiar token residual en localStorage al acceder a la pantalla de login
-    localStorage.removeItem('admin_token');
-
     const form = document.getElementById('login-form');
     const errorMsg = document.getElementById('error-message');
     const loginBtn = document.getElementById('login-btn');
@@ -91,17 +88,17 @@ import AdminLayout from '../../components/admin/AdminLayout.astro';
           const API_URL = window.PUBLIC_API_URL || '';
           const response = await fetch(`${API_URL}/api/auth/login`, {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ username, password }),
           });
 
-          const data = await response.json();
+          const data = await response.json().catch(() => ({}));
 
           if (!response.ok) {
             throw new Error(data.detail || 'Credenciales incorrectas');
           }
 
-          localStorage.setItem('admin_token', data.access_token);
           window.location.href = '/admin';
         } catch (error) {
           errorMsg.textContent = error.message;

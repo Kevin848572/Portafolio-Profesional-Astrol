@@ -6,10 +6,40 @@ export interface TokenPayload {
   exp?: number;
 }
 
+export class AuthError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AuthError';
+  }
+}
+
+export function isAuthError(error: unknown): boolean {
+  return error instanceof AuthError || (error instanceof Error && error.name === 'AuthError');
+}
+
+function getEnvVar(name: string): string {
+  let val = '';
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.env) {
+      val = (import.meta.env as Record<string, string>)[name] || '';
+    }
+  } catch {}
+  if (!val && typeof process !== 'undefined' && process.env) {
+    val = process.env[name] || '';
+  }
+  return String(val || '').trim();
+}
+
+function isProduction(): boolean {
+  const metaProd = typeof import.meta !== 'undefined' && import.meta.env?.PROD === true;
+  const nodeProd = typeof process !== 'undefined' && process.env?.NODE_ENV === 'production';
+  return metaProd || nodeProd;
+}
+
 function getSecretKey(): string {
-  const secret = process.env.JWT_SECRET_KEY;
+  const secret = getEnvVar('JWT_SECRET_KEY');
   if (!secret || secret.length < 16) {
-    if (process.env.NODE_ENV === 'production') {
+    if (isProduction()) {
       throw new Error('FATAL: JWT_SECRET_KEY debe estar configurada en el entorno de producción con un mínimo de 16 caracteres.');
     }
     console.warn('ADVERTENCIA: JWT_SECRET_KEY no definida o insegura en entorno de desarrollo. Usando clave de desarrollo local.');
@@ -53,15 +83,26 @@ export async function verifyAuth(request: Request): Promise<User> {
   }
 
   if (!token) {
-    throw new Error('No autorizado: Token faltante o formato incorrecto');
+    throw new AuthError('No autorizado: Token faltante o formato incorrecto');
   }
 
   const parts = token.split('.');
   if (parts.length !== 3) {
-    throw new Error('Token inválido: formato incorrecto');
+    throw new AuthError('No autorizado: Token inválido (formato incorrecto)');
   }
 
   const [header, payload, signature] = parts;
+
+  try {
+    const parsedHeader = JSON.parse(Buffer.from(header, 'base64url').toString('utf8'));
+    if (parsedHeader.alg !== 'HS256') {
+      throw new AuthError('No autorizado: Algoritmo de token no permitido');
+    }
+  } catch (err) {
+    if (isAuthError(err)) throw err;
+    throw new AuthError('No autorizado: Cabecera de token inválida');
+  }
+
   const secret = getSecretKey();
   const expectedSignature = crypto
     .createHmac('sha256', secret)
@@ -73,27 +114,27 @@ export async function verifyAuth(request: Request): Promise<User> {
   const expBuffer = Buffer.from(expectedSignature, 'utf8');
 
   if (sigBuffer.length !== expBuffer.length || !crypto.timingSafeEqual(sigBuffer, expBuffer)) {
-    throw new Error('Token inválido: firma no coincide');
+    throw new AuthError('No autorizado: Token inválido (firma no coincide)');
   }
 
   let data: TokenPayload;
   try {
     data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as TokenPayload;
   } catch {
-    throw new Error('Token inválido: formato de carga no válido');
+    throw new AuthError('No autorizado: Token inválido (carga no válida)');
   }
 
   if (data.exp && Date.now() / 1000 > data.exp) {
-    throw new Error('Token expirado');
+    throw new AuthError('No autorizado: Token expirado');
   }
 
   if (!data.sub) {
-    throw new Error('Token inválido: "sub" faltante');
+    throw new AuthError('No autorizado: Token inválido ("sub" faltante)');
   }
 
   const user = await getUserByUsername(data.sub);
   if (!user || !user.is_active) {
-    throw new Error('No autorizado: Usuario inactivo o inexistente');
+    throw new AuthError('No autorizado: Usuario inactivo o inexistente');
   }
 
   return user;

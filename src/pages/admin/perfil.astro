@@ -52,11 +52,11 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style="color: var(--textMuted);">URL Imagen</label>
-              <input type="url" id="pr-image" class="admin-input" />
+              <input type="text" id="pr-image" class="admin-input" placeholder="/foto_mia.png o https://..." />
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style="color: var(--textMuted);">URL CV</label>
-              <input type="url" id="pr-cv" class="admin-input" />
+              <input type="text" id="pr-cv" class="admin-input" placeholder="# o https://..." />
             </div>
           </div>
         </div>
@@ -113,20 +113,16 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
 
   let stats = [];
 
-  function getToken() { return localStorage.getItem('admin_token'); }
-
   async function fetchAPI(endpoint, options = {}) {
-    const token = getToken();
     const res = await fetch(`${API_URL}${endpoint}`, {
       ...options,
+      credentials: 'same-origin',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
         ...options.headers,
       },
     });
     if (res.status === 401) {
-      localStorage.removeItem('admin_token');
       window.location.href = '/admin/login';
       return null;
     }
@@ -137,6 +133,16 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
     const div = document.createElement('div');
     div.textContent = text || '';
     return div.innerHTML;
+  }
+
+  function syncStatsFromDOM() {
+    const labels = document.querySelectorAll('.stat-label');
+    const values = document.querySelectorAll('.stat-value');
+    if (labels.length === 0) return;
+    stats = Array.from(labels).map((el, i) => ({
+      label: el.value,
+      value: values[i] ? values[i].value : ''
+    }));
   }
 
   function renderStats() {
@@ -159,6 +165,7 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
         if (!btn) return;
         const index = parseInt(btn.getAttribute('data-index'), 10);
         if (!isNaN(index)) {
+          syncStatsFromDOM();
           stats.splice(index, 1);
           renderStats();
         }
@@ -166,12 +173,8 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
     }
   }
 
-  window.removeStat = function(index) {
-    stats.splice(index, 1);
-    renderStats();
-  };
-
   document.getElementById('btn-add-stat')?.addEventListener('click', () => {
+    syncStatsFromDOM();
     stats.push({ label: '', value: '' });
     renderStats();
   });
@@ -225,7 +228,7 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
       subtitle: document.getElementById('pr-subtitle').value,
       email: document.getElementById('pr-email').value,
       location: document.getElementById('pr-location').value,
-      image_url: document.getElementById('pr-image').value || '/logo.png',
+      image_url: document.getElementById('pr-image').value || '/foto_mia.png',
       cv_url: document.getElementById('pr-cv').value || '#',
       stats: currentStats,
       socials: {
@@ -237,7 +240,8 @@ import AdminNavbar from '../../components/admin/AdminNavbar.astro';
 
     try {
       const res = await fetchAPI('/api/profile', { method: 'PUT', body: JSON.stringify(body) });
-      if (res && res.ok) {
+      if (!res) return;
+      if (res.ok) {
         successMsg.textContent = 'Perfil actualizado exitosamente';
         successMsg.style.display = 'block';
         setTimeout(() => { successMsg.style.display = 'none'; }, 3000);
