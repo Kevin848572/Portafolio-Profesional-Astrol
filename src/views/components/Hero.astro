@@ -2,7 +2,11 @@
 import KevinDevLogo from './KevinDevLogo.astro';
 import { ProfileController } from '../../controllers/ProfileController.js';
 
-const heroData = ProfileController.getHeroData();
+interface Props {
+  subtitle?: string;
+}
+
+const { subtitle = ProfileController.getHeroData().subtitle } = Astro.props;
 ---
 
 <section id="inicio" class="relative min-h-[92vh] flex flex-col items-center justify-center pt-24 pb-12 px-4 overflow-hidden select-none">
@@ -21,7 +25,7 @@ const heroData = ProfileController.getHeroData();
     <!-- Descripción Biográfica Principal (Adaptativa, Nítida y con Contraste Óptimo) -->
     <div class="mt-4 sm:mt-6 text-center max-w-2xl px-4">
       <p class="hero-bio-desc text-sm sm:text-base md:text-lg leading-relaxed transition-colors duration-300">
-        Desarrollador Web especializado en la creación de interfaces estéticas, reactivas y de alto rendimiento utilizando Astro, React y Tailwind CSS.
+        {subtitle}
       </p>
     </div>
 
@@ -41,7 +45,7 @@ const heroData = ProfileController.getHeroData();
         href="/#panel-control" 
         class="hero-cta-secondary px-7 py-3 rounded-full border border-cyan-600/30 font-bold text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-1.5 shadow-sm"
       >
-        <span class="material-icons-outlined text-sm text-cyan-600 dark:text-cyan-400">dashboard</span>
+        <span class="hero-cta-icon material-icons-outlined text-sm">dashboard</span>
         <span>Ver Panel &amp; Métricas</span>
       </a>
     </div>
@@ -69,7 +73,15 @@ const heroData = ProfileController.getHeroData();
     border-color: rgba(6, 182, 212, 0.6);
   }
 
+  .hero-cta-icon {
+    color: #22d3ee;
+  }
+
   /* Modo Claro */
+  :global(.light) .hero-cta-icon {
+    color: #0891b2;
+  }
+
   :global(.light) .hero-bio-desc {
     color: #334155;
     font-weight: 500;

@@ -3,10 +3,10 @@ import Layout from "./layouts/Layout.astro";
 import Navbar from "./components/Navbar.astro";
 import { ContactController } from "../controllers/ContactController.js";
 
-const contactInfo = ContactController.getContactInfo();
+const contactInfo = await ContactController.getContactInfoAsync();
 ---
 
-<Layout title="Contacto & Redes | Kevin Pérez">
+<Layout title="Contacto & Redes | Kevin Pérez" instagramUrl={contactInfo.socials.instagram}>
   <Navbar />
 
   <main class="relative z-10 w-full pt-28 sm:pt-32 pb-16 md:pb-24 min-h-screen">

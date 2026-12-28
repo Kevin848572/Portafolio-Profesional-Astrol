@@ -1,5 +1,6 @@
 import { ContactModel } from '../models/ContactModel.js';
 import { ProfileModel } from '../models/ProfileModel.js';
+import { ProfileController } from './ProfileController.js';
 import { db, isFirebaseConfigured, collection, addDoc } from '../lib/firebase.js';
 
 const recentSubmissions = new Map();
@@ -21,6 +22,13 @@ function isDuplicateSubmission(email, message) {
 }
 
 export class ContactController {
+  /**
+   * Obtiene la información de contacto desde Firestore (con fallback al modelo estático).
+   */
+  static async getContactInfoAsync() {
+    return ProfileController.getContactChannelsAsync();
+  }
+
   /**
    * Obtiene la información de contacto y canales sociales.
    */
@@ -57,6 +65,9 @@ export class ContactController {
       };
     }
 
+    let savedToFirestore = false;
+    let sentEmail = false;
+
     // 1. Guardar vía Firebase Firestore si está configurado
     if (isFirebaseConfigured() && db) {
       try {
@@ -66,6 +77,7 @@ export class ContactController {
           message: sanitizedData.message,
           created_at: new Date().toISOString()
         });
+        savedToFirestore = true;
       } catch (fbError) {
         console.warn('Excepción al guardar en Firebase Firestore:', fbError);
       }
@@ -78,7 +90,7 @@ export class ContactController {
         (typeof process !== 'undefined' ? process.env?.PUBLIC_WEB3FORMS_KEY : '');
 
       if (web3FormsKey) {
-        await fetch('https://api.web3forms.com/submit', {
+        const res = await fetch('https://api.web3forms.com/submit', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -92,9 +104,18 @@ export class ContactController {
             subject: `Nuevo mensaje de portafolio de ${sanitizedData.name}`
           })
         });
+        sentEmail = res.ok;
       }
     } catch (error) {
       console.warn('Web3Forms notification skipped or failed:', error);
+    }
+
+    if (!savedToFirestore && !sentEmail) {
+      return {
+        success: false,
+        serverError: true,
+        message: 'No se pudo guardar ni enviar el mensaje en este momento. Por favor intenta más tarde o escríbeme directamente por correo.'
+      };
     }
 
     return {

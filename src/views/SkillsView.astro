@@ -4,8 +4,11 @@ import Navbar from './components/Navbar.astro';
 import { SkillController } from '../controllers/SkillController.js';
 import { ProfileController } from '../controllers/ProfileController.js';
 
-const categorizedSkills = SkillController.getCategorizedSkills();
-const footerData = ProfileController.getFooterData();
+const [categorizedSkills, profile] = await Promise.all([
+  SkillController.getCategorizedSkillsAsync(),
+  ProfileController.getProfileAsync()
+]);
+const footerData = ProfileController.getFooterData(profile);
 
 const proficiencyPercentages: Record<string, number> = {
   "Avanzado": 95,
@@ -14,7 +17,7 @@ const proficiencyPercentages: Record<string, number> = {
 };
 ---
 
-<Layout title="Habilidades Técnicas | Kevin Pérez">
+<Layout title={`Habilidades Técnicas | ${profile.name}`} instagramUrl={profile.socials.instagram}>
   <Navbar />
   
   <main class="relative z-10 w-full pt-28 sm:pt-32 pb-16 md:pb-24 min-h-screen">

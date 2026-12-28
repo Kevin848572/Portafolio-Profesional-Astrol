@@ -1,12 +1,20 @@
 ---
+export const prerender = false;
 import Layout from '../views/layouts/Layout.astro';
 import Navbar from '../views/components/Navbar.astro';
 import DeveloperDashboard from '../views/components/DeveloperDashboard.astro';
+import { ProjectController } from '../controllers/ProjectController.js';
+import { ProfileController } from '../controllers/ProfileController.js';
+
+const [projects, profile] = await Promise.all([
+  ProjectController.getAllProjectsAsync(),
+  ProfileController.getProfileAsync()
+]);
 ---
 
-<Layout title="Panel de Control & Analítica | Kevin Pérez">
+<Layout title={`Panel de Control & Analítica | ${profile.name}`} instagramUrl={profile.socials.instagram}>
   <Navbar />
   <main class="pt-24 min-h-screen">
-    <DeveloperDashboard />
+    <DeveloperDashboard projects={projects} />
   </main>
 </Layout>

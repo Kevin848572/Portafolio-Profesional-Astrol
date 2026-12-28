@@ -2,17 +2,20 @@
 import '../../styles/global.css';
 import { ViewTransitions } from 'astro:transitions';
 import Preloader from '../components/Preloader.astro';
+import { ProfileModel } from '../../models/ProfileModel.js';
 
 interface Props {
   title: string;
   description?: string;
+  instagramUrl?: string;
 }
 
+const defaultProfile = ProfileModel.getProfile();
 const { 
   title, 
-  description = "Portafolio profesional de Kevin Pérez | Desarrollador Frontend y UI Specialist especializado en interfaces web modernas de alto rendimiento, arquitectura glassmorphic y dashboards analíticos con Astro, React y Tailwind CSS." 
+  description = "Portafolio profesional de Kevin Pérez | Desarrollador Frontend y UI Specialist especializado en interfaces web modernas de alto rendimiento, arquitectura glassmorphic y dashboards analíticos con Astro, React y Tailwind CSS.",
+  instagramUrl = defaultProfile.socials.instagram
 } = Astro.props;
-const siteUrl = Astro.url.origin;
 ---
 
 <!doctype html>
@@ -30,7 +33,7 @@ const siteUrl = Astro.url.origin;
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={Astro.url.href} />
-    <meta property="og:image" content="/kevindev-logo.svg" />
+    <meta property="og:image" content={new URL('/kevindev-logo.svg', Astro.url.origin).href} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
@@ -73,7 +76,7 @@ const siteUrl = Astro.url.origin;
 
     <!-- Botón Flotante de Instagram 3D Glass -->
     <a 
-      href="https://www.instagram.com/kevin_perez52?utm_source=qr&igsh=MWJ0aTF1dTZtbGZtaA==" 
+      href={instagramUrl} 
       target="_blank" 
       rel="noopener noreferrer" 
       class="fixed bottom-5 right-5 md:bottom-8 md:right-8 z-40 select-none hover:scale-110 active:scale-95 transition-all duration-300 cursor-pointer block group transform-gpu"

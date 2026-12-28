@@ -4,12 +4,15 @@ import Navbar from './components/Navbar.astro';
 import { ProjectController } from '../controllers/ProjectController.js';
 import { ProfileController } from '../controllers/ProfileController.js';
 
-const projects = ProjectController.getAllProjects();
-const categories = ProjectController.getCategories();
-const footerData = ProfileController.getFooterData();
+const [projects, profile] = await Promise.all([
+  ProjectController.getAllProjectsAsync(),
+  ProfileController.getProfileAsync()
+]);
+const categories = ProjectController.getCategoriesFromList(projects);
+const footerData = ProfileController.getFooterData(profile);
 ---
 
-<Layout title="Proyectos & Desarrollos | Kevin Pérez">
+<Layout title={`Proyectos & Desarrollos | ${profile.name}`} instagramUrl={profile.socials.instagram}>
   <Navbar />
   
   <main class="relative z-10 w-full pt-28 sm:pt-32 pb-16 md:pb-24 min-h-screen">
@@ -63,12 +66,16 @@ const footerData = ProfileController.getFooterData();
 
               <div>
                 <div class="relative h-44 w-full rounded-2xl overflow-hidden mb-4 border border-cardBorder/60 bg-cardBg">
-                  <img 
-                    src={project.image} 
-                    alt={project.title} 
-                    class="w-full h-full object-cover filter grayscale contrast-110 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
-                    loading="lazy"
-                  />
+                  {project.image ? (
+                    <img 
+                      src={project.image} 
+                      alt={project.title} 
+                      class="w-full h-full object-cover filter grayscale contrast-110 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div class="w-full h-full flex items-center justify-center text-textMuted text-xs font-mono">SIN IMAGEN</div>
+                  )}
                   <div class="absolute inset-0 bg-gradient-to-t from-background/90 via-transparent to-transparent pointer-events-none"></div>
                   <span class="absolute top-3 left-3 text-[9px] uppercase font-mono font-bold tracking-wider px-2.5 py-1 bg-background/80 backdrop-blur-md rounded-full text-accent border border-accent/30">
                     {project.category}
@@ -101,20 +108,22 @@ const footerData = ProfileController.getFooterData();
                     </svg>
                   </button>
 
-                  <div class="flex items-center gap-2">
-                    <a 
-                      href={project.githubUrl} 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
-                      aria-label={`GitHub de ${project.title}`}
-                      title="Ver código en GitHub"
-                      class="p-2 rounded-xl bg-cardBg border border-cardBorder text-textMuted hover:text-accent hover:border-accent/40 transition-colors"
-                    >
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
-                        <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
-                      </svg>
-                    </a>
-                  </div>
+                  {project.githubUrl && (
+                    <div class="flex items-center gap-2">
+                      <a 
+                        href={project.githubUrl} 
+                        target="_blank" 
+                        rel="noopener noreferrer" 
+                        aria-label={`GitHub de ${project.title}`}
+                        title="Ver código en GitHub"
+                        class="p-2 rounded-xl bg-cardBg border border-cardBorder text-textMuted hover:text-accent hover:border-accent/40 transition-colors"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                          <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                        </svg>
+                      </a>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -128,7 +137,7 @@ const footerData = ProfileController.getFooterData();
 
   <!-- Modal Interactivo para Detalles del Proyecto (Tarjeta Desenfocada) -->
   <div id="project-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl opacity-0 pointer-events-none transition-opacity duration-300">
-    <div class="relative w-full max-w-xl glass-panel bg-cardBg-solid/95 sm:bg-cardBg/90 backdrop-blur-2xl border border-cardBorder rounded-3xl p-6 sm:p-8 shadow-2xl transition-transform duration-300 scale-95 max-h-[90vh] overflow-y-auto" id="modal-content">
+    <div class="relative w-full max-w-xl glass-panel backdrop-blur-2xl border border-cardBorder rounded-3xl p-6 sm:p-8 shadow-2xl transition-transform duration-300 scale-95 max-h-[90vh] overflow-y-auto" id="modal-content">
       <button id="close-modal-btn" class="absolute top-4 right-4 p-2 text-textMuted hover:text-accent rounded-full hover:bg-background/80 transition-colors cursor-pointer" aria-label="Cerrar modal">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
           <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -182,37 +191,60 @@ const footerData = ProfileController.getFooterData();
     const modalBody = document.getElementById('modal-body');
     const closeModalBtn = document.getElementById('close-modal-btn');
 
+    const escapeHtml = (str) => {
+      const div = document.createElement('div');
+      div.textContent = str || '';
+      return div.innerHTML;
+    };
+
+    const sanitizeUrl = (url) => {
+      if (!url) return '';
+      const trimmed = String(url).trim();
+      if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+        return escapeHtml(trimmed);
+      }
+      return '';
+    };
+
     const openModal = (projectId) => {
-      const proj = projects.find(p => p.id === projectId);
+      const proj = projects.find(p => String(p.id) === String(projectId));
       if (!proj || !modal || !modalBody) return;
+
+      const safeImage = sanitizeUrl(proj.image);
+      const safeDemoUrl = sanitizeUrl(proj.demoUrl);
+      const safeGithubUrl = sanitizeUrl(proj.githubUrl);
 
       modalBody.innerHTML = `
         <div class="relative h-48 w-full rounded-2xl overflow-hidden mb-2">
-          <img src="${proj.image}" alt="${proj.title}" class="w-full h-full object-cover" />
+          ${safeImage ? `<img src="${safeImage}" alt="${escapeHtml(proj.title)}" class="w-full h-full object-cover" />` : ''}
           <span class="absolute top-3 left-3 text-[9px] uppercase font-mono font-bold tracking-widest px-2.5 py-1 bg-background/80 backdrop-blur-md rounded-full text-accent border border-accent/30">
-            ${proj.category}
+            ${escapeHtml(proj.category)}
           </span>
         </div>
-        <h3 class="text-2xl font-black text-textMain">${proj.title}</h3>
-        <p class="text-xs sm:text-sm text-textMuted font-light leading-relaxed">${proj.longDesc || proj.desc}</p>
+        <h3 class="text-2xl font-black text-textMain">${escapeHtml(proj.title)}</h3>
+        <p class="text-xs sm:text-sm text-textMuted font-light leading-relaxed">${escapeHtml(proj.longDesc || proj.desc)}</p>
         
         <div class="flex gap-1.5 flex-wrap my-2">
-          ${proj.tags.map(t => `<span class="text-[10px] font-mono font-semibold px-2.5 py-0.5 bg-background border border-cardBorder rounded-full text-accent">${t}</span>`).join('')}
+          ${(proj.tags || []).map(t => `<span class="text-[10px] font-mono font-semibold px-2.5 py-0.5 bg-background border border-cardBorder rounded-full text-accent">${escapeHtml(t)}</span>`).join('')}
         </div>
 
         <div class="flex flex-wrap items-center gap-3 mt-4 pt-4 border-t border-cardBorder">
-          <a href="${proj.demoUrl}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-full bg-accent text-background font-bold text-xs uppercase tracking-wider hover:scale-105 transition-all shadow-[0_0_20px_rgba(245,158,11,0.4)] inline-flex items-center gap-2">
-            <span>Ver Proyecto en Vivo</span>
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-            </svg>
-          </a>
-          <a href="${proj.githubUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-full bg-cardBg border border-cardBorder text-textMain font-bold text-xs uppercase tracking-wider hover:border-accent hover:text-accent transition-all inline-flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
-            </svg>
-            <span>Código en GitHub</span>
-          </a>
+          ${safeDemoUrl ? `
+            <a href="${safeDemoUrl}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-full bg-accent text-background font-bold text-xs uppercase tracking-wider hover:scale-105 transition-all shadow-[0_0_20px_rgba(245,158,11,0.4)] inline-flex items-center gap-2">
+              <span>Ver Proyecto en Vivo</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+              </svg>
+            </a>
+          ` : ''}
+          ${safeGithubUrl ? `
+            <a href="${safeGithubUrl}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-full bg-cardBg border border-cardBorder text-textMain font-bold text-xs uppercase tracking-wider hover:border-accent hover:text-accent transition-all inline-flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+              </svg>
+              <span>Código en GitHub</span>
+            </a>
+          ` : ''}
         </div>
       `;
 
@@ -230,21 +262,38 @@ const footerData = ProfileController.getFooterData();
     };
 
     document.querySelectorAll('.open-modal-btn').forEach(btn => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
       btn.addEventListener('click', () => {
         const targetId = btn.getAttribute('data-modal-target');
         if (targetId) openModal(targetId);
       });
     });
 
-    closeModalBtn?.addEventListener('click', closeModal);
-    modal?.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeModal();
-    });
+    if (closeModalBtn && closeModalBtn.dataset.bound !== 'true') {
+      closeModalBtn.dataset.bound = 'true';
+      closeModalBtn.addEventListener('click', closeModal);
+    }
+    if (modal && modal.dataset.bound !== 'true') {
+      modal.dataset.bound = 'true';
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+    }
+    if (!window.__projectsEscapeBound) {
+      window.__projectsEscapeBound = true;
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const activeModal = document.getElementById('project-modal');
+          const activeContent = document.getElementById('modal-content');
+          if (!activeModal) return;
+          activeModal.classList.add('opacity-0', 'pointer-events-none');
+          activeModal.classList.remove('opacity-100');
+          activeContent?.classList.add('scale-95');
+        }
+      });
+    }
   };
 
-  document.addEventListener('DOMContentLoaded', setupProjectsView);
   document.addEventListener('astro:page-load', setupProjectsView);
 </script>

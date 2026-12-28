@@ -7,10 +7,17 @@ import ProjectShowcase3D from './components/ProjectShowcase3D.astro';
 import ExperienceTimeline from './components/ExperienceTimeline.astro';
 import { ProjectController } from '../controllers/ProjectController.js';
 import { ProfileController } from '../controllers/ProfileController.js';
+import { ExperienceController } from '../controllers/ExperienceController.js';
 
-const projects = ProjectController.getFeaturedProjects();
-const footerData = ProfileController.getFooterData();
-const heroData = ProfileController.getHeroData();
+const [allProjects, profile, timeline] = await Promise.all([
+  ProjectController.getAllProjectsAsync(),
+  ProfileController.getProfileAsync(),
+  ExperienceController.getTimelineAsync()
+]);
+
+const projects = allProjects.filter(p => p.featured);
+const footerData = ProfileController.getFooterData(profile);
+const heroData = ProfileController.getHeroData(profile);
 
 const mainTech = [
   { name: "Astro", label: "Arquitectura de Islas & SSG", icon: "✦", color: "text-amber-400" },
@@ -22,15 +29,15 @@ const mainTech = [
 ];
 ---
 
-<Layout title="Kevin Pérez | Desarrollador Frontend & UI Specialist">
+<Layout title={`${profile.name} | Desarrollador Frontend & UI Specialist`} instagramUrl={profile.socials.instagram}>
   <Navbar />
   
   <main class="relative z-10 w-full overflow-hidden">
     <!-- 1. Hero Section con Kinetic Typography y Photo Reveal -->
-    <Hero />
+    <Hero subtitle={heroData.subtitle} />
 
     <!-- 2. Panel de Control y Analítica de Desarrollo (Inspirado en Taller Mecánico) -->
-    <DeveloperDashboard />
+    <DeveloperDashboard projects={allProjects} />
 
     <!-- 3. Sección Principal: 3D Project Showcase + Core Stack -->
     <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-12 z-20 relative">
@@ -84,7 +91,7 @@ const mainTech = [
     </section>
 
     <!-- 4. Línea de Tiempo / Experiencia con Scroll-Driven Animation y Parallax -->
-    <ExperienceTimeline />
+    <ExperienceTimeline timeline={timeline} />
 
   </main>
 
@@ -97,9 +104,9 @@ const mainTech = [
       </div>
       <p class="text-xs">&copy; {footerData.year} {footerData.copyText}</p>
       <div class="flex items-center gap-4 text-xs font-mono text-textMuted">
-        <a href="https://github.com/Kevin848572" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">GitHub</a>
-        <a href="https://www.linkedin.com/in/kevin-josé-pérez-martínez-4a7bbb23b" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">LinkedIn</a>
-        <a href="https://www.instagram.com/kevin_perez52" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">Instagram</a>
+        {footerData.socials.github && <a href={footerData.socials.github} target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">GitHub</a>}
+        {footerData.socials.linkedin && <a href={footerData.socials.linkedin} target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">LinkedIn</a>}
+        {footerData.socials.instagram && <a href={footerData.socials.instagram} target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">Instagram</a>}
       </div>
     </div>
   </footer>

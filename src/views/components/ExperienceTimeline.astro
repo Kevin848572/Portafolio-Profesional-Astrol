@@ -1,7 +1,21 @@
 ---
 import { ExperienceController } from '../../controllers/ExperienceController.js';
 
-const timeline = ExperienceController.getTimeline();
+interface ExperienceItem {
+  year: string;
+  period: string;
+  role: string;
+  company: string;
+  description: string;
+  achievements: string[];
+  tags: string[];
+}
+
+interface Props {
+  timeline?: ExperienceItem[];
+}
+
+const { timeline = await ExperienceController.getTimelineAsync() } = Astro.props;
 ---
 
 <section id="experiencia-timeline" class="w-full relative py-16 md:py-24 overflow-hidden select-none">

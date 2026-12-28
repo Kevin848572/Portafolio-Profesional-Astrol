@@ -27,7 +27,7 @@ const isActive = (path: string) => {
           <img 
             src="/foto_mia.png" 
             alt="Foto de Kevin Pérez" 
-            class="w-full h-full object-cover object-[center_18%] scale-115 transition-transform duration-300 hover:scale-125" 
+            class="w-full h-full object-cover object-[center_18%] scale-[1.15] transition-transform duration-300 hover:scale-125" 
             loading="eager"
           />
         </div>
@@ -120,6 +120,5 @@ const isActive = (path: string) => {
   };
 
   setupThemeToggle();
-  document.addEventListener('astro:after-swap', setupThemeToggle);
   document.addEventListener('astro:page-load', setupThemeToggle);
 </script>

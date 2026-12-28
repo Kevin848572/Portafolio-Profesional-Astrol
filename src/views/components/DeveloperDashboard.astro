@@ -1,7 +1,28 @@
 ---
-import { ProjectModel } from '../../models/ProjectModel.js';
+import { ProjectController } from '../../controllers/ProjectController.js';
 
-const projects = ProjectModel.getProjects();
+interface ProjectItem {
+  title: string;
+  category: string;
+  tags: string[];
+  demoUrl?: string;
+  githubUrl?: string;
+}
+
+interface Props {
+  projects?: ProjectItem[];
+}
+
+const { projects = await ProjectController.getAllProjectsAsync() } = Astro.props;
+
+// Distribución dinámica por categoría para el gráfico Doughnut
+const categoryCounts = new Map<string, number>();
+for (const p of projects) {
+  const cat = p.category || 'Otros';
+  categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+}
+const chartCategoryLabels = Array.from(categoryCounts.keys());
+const chartCategoryValues = Array.from(categoryCounts.values());
 
 const kpiStats = [
   {
@@ -262,26 +283,30 @@ const statusMap: Record<string, { label: string; badgeClass: string }> = {
                   </td>
                   <td class="py-3.5 pl-4 text-right">
                     <div class="inline-flex items-center gap-1.5 justify-end">
-                      <a 
-                        href={proj.demoUrl || proj.githubUrl} 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
-                        title={`Ver proyecto ${proj.title}`}
-                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-blue-600/15 border border-blue-500/30 text-blue-400 hover:bg-blue-600 hover:text-white text-xs font-semibold transition-all"
-                      >
-                        <span>Demo</span>
-                        <span class="material-icons-outlined text-xs">launch</span>
-                      </a>
-                      <a 
-                        href={proj.githubUrl} 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
-                        title="Ver repositorio en GitHub"
-                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-cardBg border border-cardBorder hover:border-blue-500/50 hover:text-blue-400 text-xs font-semibold text-textMuted transition-all"
-                      >
-                        <span>GitHub</span>
-                        <span class="material-icons-outlined text-xs">open_in_new</span>
-                      </a>
+                      {(proj.demoUrl || proj.githubUrl) && (
+                        <a 
+                          href={proj.demoUrl || proj.githubUrl} 
+                          target="_blank" 
+                          rel="noopener noreferrer" 
+                          title={`Ver proyecto ${proj.title}`}
+                          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-blue-600/15 border border-blue-500/30 text-blue-400 hover:bg-blue-600 hover:text-white text-xs font-semibold transition-all"
+                        >
+                          <span>Demo</span>
+                          <span class="material-icons-outlined text-xs">launch</span>
+                        </a>
+                      )}
+                      {proj.githubUrl && (
+                        <a 
+                          href={proj.githubUrl} 
+                          target="_blank" 
+                          rel="noopener noreferrer" 
+                          title="Ver repositorio en GitHub"
+                          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-cardBg border border-cardBorder hover:border-blue-500/50 hover:text-blue-400 text-xs font-semibold text-textMuted transition-all"
+                        >
+                          <span>GitHub</span>
+                          <span class="material-icons-outlined text-xs">open_in_new</span>
+                        </a>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -296,7 +321,7 @@ const statusMap: Record<string, { label: string; badgeClass: string }> = {
 </section>
 
 <!-- SCRIPT DE RENDERIZADO ROBUSTO DE GRÁFICOS (Chart.js) -->
-<script is:inline>
+<script is:inline define:vars={{ chartCategoryLabels, chartCategoryValues }}>
   function initChartsWithRetry(attempts = 0) {
     if (typeof Chart === 'undefined') {
       if (attempts < 20) {
@@ -376,10 +401,10 @@ const statusMap: Record<string, { label: string; badgeClass: string }> = {
       new Chart(ctxDistribucion, {
         type: 'doughnut',
         data: {
-          labels: ['Frontend & UI', 'Sistemas', 'Fullstack', 'APIs & Tools'],
+          labels: chartCategoryLabels.length > 0 ? chartCategoryLabels : ['Sin datos'],
           datasets: [{
-            data: [45, 25, 20, 10],
-            backgroundColor: ['#2563eb', '#06b6d4', '#6366f1', '#10b981'],
+            data: chartCategoryValues.length > 0 ? chartCategoryValues : [1],
+            backgroundColor: ['#2563eb', '#06b6d4', '#6366f1', '#10b981', '#f59e0b'],
             borderColor: isLight ? '#ffffff' : '#060c1e',
             borderWidth: 3,
             hoverOffset: 6
@@ -490,7 +515,9 @@ const statusMap: Record<string, { label: string; badgeClass: string }> = {
     }
   }
 
-  document.addEventListener('DOMContentLoaded', () => initChartsWithRetry());
   document.addEventListener('astro:page-load', () => initChartsWithRetry());
-  window.addEventListener('themechange', () => initChartsWithRetry());
+  if (!window.__dashboardThemeBound) {
+    window.__dashboardThemeBound = true;
+    window.addEventListener('themechange', () => initChartsWithRetry());
+  }
 </script>

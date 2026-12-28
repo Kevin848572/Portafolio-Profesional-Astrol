@@ -84,12 +84,16 @@ const {
 
           <!-- Previsualización con Zoom Suave y Escala de Grises -->
           <div class="relative h-44 sm:h-48 w-full rounded-2xl overflow-hidden border border-cardBorder/80 bg-cardBg shadow-inner">
-            <img 
-              src={project.image} 
-              alt={project.title}
-              class="card-image-preview w-full h-full object-cover filter grayscale contrast-110 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700" 
-              loading="lazy"
-            />
+            {project.image ? (
+              <img 
+                src={project.image} 
+                alt={project.title}
+                class="card-image-preview w-full h-full object-cover filter grayscale contrast-110 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700" 
+                loading="lazy"
+              />
+            ) : (
+              <div class="w-full h-full flex items-center justify-center text-textMuted text-xs font-mono">SIN IMAGEN</div>
+            )}
             <div class="absolute inset-0 bg-gradient-to-t from-background/90 via-transparent to-transparent pointer-events-none"></div>
             
             <div class="absolute bottom-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full bg-background/80 backdrop-blur-md border border-accent/30 text-[10px] font-mono text-accent font-semibold">
@@ -121,32 +125,36 @@ const {
           </div>
 
           <div class="flex items-center justify-between pt-1">
-            <a 
-              href={project.githubUrl} 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              class="text-xs font-bold text-accent hover:underline flex items-center gap-1.5 group/link py-1"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
-              </svg>
-              <span>Código Fuente</span>
-              <svg class="w-3 h-3 transition-transform group-hover/link:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"></path>
-              </svg>
-            </a>
+            {project.githubUrl ? (
+              <a 
+                href={project.githubUrl} 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                class="text-xs font-bold text-accent hover:underline flex items-center gap-1.5 group/link py-1"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                </svg>
+                <span>Código Fuente</span>
+                <svg class="w-3 h-3 transition-transform group-hover/link:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"></path>
+                </svg>
+              </a>
+            ) : <span />}
 
-            <a 
-              href={project.demoUrl || project.githubUrl}
-              target="_blank" 
-              rel="noopener noreferrer" 
-              class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-accent text-background font-mono font-bold text-[11px] uppercase tracking-wider hover:scale-105 hover:shadow-[0_0_15px_rgba(245,158,11,0.5)] transition-all duration-300 shadow-sm"
-            >
-              <span>Ver Proyecto</span>
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"></path>
-              </svg>
-            </a>
+            {(project.demoUrl || project.githubUrl) && (
+              <a 
+                href={project.demoUrl || project.githubUrl}
+                target="_blank" 
+                rel="noopener noreferrer" 
+                class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-accent text-background font-mono font-bold text-[11px] uppercase tracking-wider hover:scale-105 hover:shadow-[0_0_15px_rgba(245,158,11,0.5)] transition-all duration-300 shadow-sm"
+              >
+                <span>Ver Proyecto</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"></path>
+                </svg>
+              </a>
+            )}
           </div>
         </div>
 

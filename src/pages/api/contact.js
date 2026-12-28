@@ -22,14 +22,15 @@ export async function POST({ request }) {
     const result = await ContactController.handleSubmission(formData);
 
     if (!result.success) {
+      const status = result.serverError ? 500 : 400;
       return new Response(
         JSON.stringify({
           success: false,
           errors: result.errors,
-          message: 'Error de validación en los datos del formulario.'
+          message: result.message || 'Error de validación en los datos del formulario.'
         }),
         {
-          status: 400,
+          status,
           headers: { 'Content-Type': 'application/json' }
         }
       );
